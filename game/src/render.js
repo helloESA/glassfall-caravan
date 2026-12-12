@@ -10,15 +10,23 @@ export class Painter {
   txt(s, x, y, size = 20, color = '#fff', align = 'center', weight = 600, outline = true) {
     this.texts.push({ s: String(s), x, y, size, color, align, weight, outline });
   }
-  wrap(s, x, y, maxW, size, color, lh = size * 1.18, align = 'center', weight = 500, outline = true) {
-    const words = String(s).split(' '); let line = '', yy = y;
-    const width = t => t.length * size * 0.58;
-    for (const w of words) {
-      if (width(line + ' ' + w) > maxW && line) { this.txt(line, x, yy, size, color, align, weight, outline); yy += lh; line = w; }
+  measure(s, size, weight = 500) {
+    this.ctx.font = `${weight} ${size}px Fredoka, sans-serif`;
+    return this.ctx.measureText(String(s)).width;
+  }
+  wrapLines(s, maxW, size, weight = 500) {
+    const lines = []; let line = '';
+    for (const w of String(s).split(' ')) {
+      if (line && this.measure(line + ' ' + w, size, weight) > maxW) { lines.push(line); line = w; }
       else line = line ? line + ' ' + w : w;
     }
-    if (line) this.txt(line, x, yy, size, color, align, weight, outline);
-    return yy;
+    if (line) lines.push(line);
+    return lines;
+  }
+  wrap(s, x, y, maxW, size, color, lh = size * 1.18, align = 'center', weight = 500, outline = true) {
+    let yy = y;
+    for (const line of this.wrapLines(s, maxW, size, weight)) { this.txt(line, x, yy, size, color, align, weight, outline); yy += lh; }
+    return yy - lh;
   }
   button(id, x, y, w, h, label, opts = {}) {
     const { fill = '#7a2e6b', edge = '#ffb84d', size = 22, disabled = false, mouse } = opts;
@@ -101,10 +109,18 @@ export function drawCard(p, inst, x, y, w, h, opts = {}) {
   c.restore();
   // Card text sits on a pale plate: no outline at all, flat and crisp.
   p.txt(card.cost, x + 27, y + 36, 25, '#4a1c05', 'center', 700, false);
-  const nameSize = Math.min(16, (w - 60) / (card.name.length * 0.52));
-  p.txt(card.name, x + w / 2 + 15, y + 37, nameSize, '#2a1450', 'center', 700, false);
+  // Name shrinks until it truly fits between the cost orb and the card edge.
+  let nameSize = Math.min(17, w / 7.6);
+  while (nameSize > 10 && p.measure(card.name, nameSize, 700) > w - 66) nameSize -= 0.5;
+  p.txt(card.name, x + 50 + (w - 66) / 2, y + 37, nameSize, '#2a1450', 'center', 700, false);
   p.txt(card.type.toUpperCase() + ' · ' + card.rarity.toUpperCase(), x + w / 2, y + h * 0.615, 12, `hsl(${hue},75%,34%)`, 'center', 700, false);
-  p.wrap(card.text, x + w / 2, y + h * 0.71, w - 34, Math.min(16, w / 9), '#33204d', Math.min(17.5, w / 8.2), 'center', 500, false);
+  // Body text auto-fits: largest size whose wrapped lines stay inside the plate.
+  const bodyTop = y + h * 0.70, bodyBottom = y + h - 14;
+  let bodySize = Math.min(16, w / 8.6), bodyLines = p.wrapLines(card.text, w - 30, bodySize, 500);
+  while (bodySize > 11 && bodyTop + (bodyLines.length - 1) * bodySize * 1.16 > bodyBottom) {
+    bodySize -= 0.5; bodyLines = p.wrapLines(card.text, w - 30, bodySize, 500);
+  }
+  bodyLines.forEach((line, i) => p.txt(line, x + w / 2, bodyTop + i * bodySize * 1.16, bodySize, '#33204d', 'center', 500, false));
   if (opts.price !== undefined) {
     p.chip(x + w / 2 - 42, y + h + 8, '◎ ' + opts.price + ' gold', '#ffd24d');
   }

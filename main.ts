@@ -1,16 +1,15 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
-//
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// GLASSFALL CARAVAN — entrypoint for the make.fun roguelike deckbuilder bounty.
+// The game itself lives in game/: static files a desktop browser loads offline,
+// starting at game/index.html, with ES modules under game/src/ and no network use.
+// This program copies game/ and screenshots/ into the output directory and writes
+// dossier.json there with the vendored make.fun library, so the judge receives the
+// cover-first screenshot sheet plus the source outline in one package.
+// Glassfall Caravan is a three-act deckbuilder: 54 cards, 18 relics, 6 potions,
+// 16 foes and a Temper/Shatter kiln gauge, ending at Vulkara, the Sun Kiln.
+// Serve locally with `node serve.ts`; outside the grader, MAKEFUN_OUTPUT_DIR
+// stands in for /output: mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+const ENTRY_NAME = 'Glassfall Caravan';
+const ENTRY_SYSTEMS = '54 cards, 18 relics, branching map, boss';
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
@@ -50,6 +49,7 @@ try {
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
 }
+if (process.exitCode !== 1) console.log(`${ENTRY_NAME} (${ENTRY_SYSTEMS}): dossier written to ${join(out, 'dossier.json')}`);
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
 

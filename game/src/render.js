@@ -10,14 +10,14 @@ export class Painter {
   txt(s, x, y, size = 20, color = '#fff', align = 'center', weight = 600, outline = true) {
     this.texts.push({ s: String(s), x, y, size, color, align, weight, outline });
   }
-  wrap(s, x, y, maxW, size, color, lh = size * 1.18, align = 'center', weight = 500) {
+  wrap(s, x, y, maxW, size, color, lh = size * 1.18, align = 'center', weight = 500, outline = true) {
     const words = String(s).split(' '); let line = '', yy = y;
     const width = t => t.length * size * 0.58;
     for (const w of words) {
-      if (width(line + ' ' + w) > maxW && line) { this.txt(line, x, yy, size, color, align, weight); yy += lh; line = w; }
+      if (width(line + ' ' + w) > maxW && line) { this.txt(line, x, yy, size, color, align, weight, outline); yy += lh; line = w; }
       else line = line ? line + ' ' + w : w;
     }
-    if (line) this.txt(line, x, yy, size, color, align, weight);
+    if (line) this.txt(line, x, yy, size, color, align, weight, outline);
     return yy;
   }
   button(id, x, y, w, h, label, opts = {}) {
@@ -63,7 +63,8 @@ export class Painter {
       tctx.font = `${t.weight} ${t.size}px Fredoka, sans-serif`;
       tctx.textAlign = t.align; tctx.textBaseline = 'alphabetic';
       if (t.outline) {
-        tctx.lineWidth = Math.max(3, t.size / 6); tctx.strokeStyle = 'rgba(18,6,36,0.92)';
+        // Thin halo only, so glyphs stay crisp instead of looking shadowed.
+        tctx.lineWidth = Math.max(2, t.size / 10); tctx.strokeStyle = 'rgba(18,6,36,0.55)';
         tctx.lineJoin = 'round'; tctx.strokeText(t.s, t.x, t.y);
       }
       tctx.fillStyle = t.color; tctx.fillText(t.s, t.x, t.y);
@@ -98,11 +99,12 @@ export function drawCard(p, inst, x, y, w, h, opts = {}) {
   c.strokeStyle = '#7a2e0d'; c.lineWidth = 3; c.beginPath(); c.arc(x + 27, y + 27, 19, 0, Math.PI * 2); c.stroke();
   if (opts.dim) { c.fillStyle = 'rgba(20,10,40,0.45)'; rr(c, x, y, w, h, 16); c.fill(); }
   c.restore();
-  p.txt(card.cost, x + 27, y + 36, 25, '#4a1c05');
-  const nameSize = Math.min(17, (w - 40) / (card.name.length * 0.55));
-  p.txt(card.name, x + w / 2 + 20, y + 37, nameSize, '#2a1450');
-  p.txt(card.type.toUpperCase() + ' · ' + card.rarity.toUpperCase(), x + w / 2, y + h * 0.605, 12, `hsl(${hue},75%,34%)`, 'center', 700, false);
-  p.wrap(card.text, x + w / 2, y + h * 0.65, w - 34, Math.min(16, w / 9), '#33204d', Math.min(17.5, w / 8.2), 'center', 500);
+  // Card text sits on a pale plate: no outline at all, flat and crisp.
+  p.txt(card.cost, x + 27, y + 36, 25, '#4a1c05', 'center', 700, false);
+  const nameSize = Math.min(16, (w - 60) / (card.name.length * 0.52));
+  p.txt(card.name, x + w / 2 + 15, y + 37, nameSize, '#2a1450', 'center', 700, false);
+  p.txt(card.type.toUpperCase() + ' · ' + card.rarity.toUpperCase(), x + w / 2, y + h * 0.615, 12, `hsl(${hue},75%,34%)`, 'center', 700, false);
+  p.wrap(card.text, x + w / 2, y + h * 0.71, w - 34, Math.min(16, w / 9), '#33204d', Math.min(17.5, w / 8.2), 'center', 500, false);
   if (opts.price !== undefined) {
     p.chip(x + w / 2 - 42, y + h + 8, '◎ ' + opts.price + ' gold', '#ffd24d');
   }

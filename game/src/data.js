@@ -193,3 +193,20 @@ export const ACTS = [
   { name:'ACT II — THE VERDIGRIS REEF', sky:['#062a4a','#0e6b7a','#37d0a5'], ground:'#0b3d4a', accent:'#5ff2c8' },
   { name:'ACT III — THE KILNSPIRE', sky:['#1a0533','#6b1040','#ff5a2f'], ground:'#40102a', accent:'#ff8a4d' },
 ];
+
+// The world of the Shattered Dunes, told between roads.
+export const LORE = {
+  intro: {
+    title: 'THE GLASSFALL',
+    body: [
+      'A hundred years ago the sky broke. Not fell — broke, the way a blown vessel breaks when the kiln runs too hot, and the shards rained down as the first Glassfall. Where they landed, the sand fused into dunes of amber and green, and the creatures that drank from the meltwater came up changed: moths with eyes in their wings, beetles with candles for horns.',
+      'At the heart of the dunes stands the Sun Kiln, the furnace that once kept the desert warm and the caravans safe. Its keeper, Vulkara, fed it too much of the fallen sky, and the kiln swallowed her — then went dark. Without its light the Glassfall creeps closer every winter, turning roads, then villages, then people, to glass.',
+      'Sable is the last glassblower of the caravan guild, and the only one who still knows the tempering songs. She carries a travelling kiln on her back and a deck of blown-glass charms at her hip. If she can cross the dunes, climb the Kilnspire, and sing the Sun Kiln awake, the desert blooms again. If she cannot — somewhere in the dunes, a new statue will catch the light.',
+    ],
+  },
+  acts: [
+    'The Amber Dunes are the kindest part of the crossing, which is to say the glass here only cuts. Dust moths nest in the fused crests, and every caravan bell buried in the sand still rings when the wind is right. Sable walks at dawn, when the shards are cool enough to touch.',
+    'Beyond the dunes the meltwater pooled and never cooled: the Verdigris Reef, a sea of green glass where copper ships sail themselves and the tide is made of light. The guild forbade this road a generation ago. The reef remembers why, even if no one else does.',
+    'The Kilnspire is not a mountain. It is the Sun Kiln\'s chimney, grown tall on a century of smoke and prayer, and Vulkara still tends it from inside. Every step up, the glass underfoot is warmer. Every song Sable sings, something above sings back — a half-step off.',
+  ],
+};

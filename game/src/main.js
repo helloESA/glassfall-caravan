@@ -2,7 +2,7 @@
 import { ACTS, cardById, relicById, potionById, EVENTS, DRAFT_POOL, foeById } from './data.js';
 import { newRun, inst, draftChoices, relicChoices, gainRelic, gainPotion, gainGold, hasRelic } from './state.js';
 import { startCombat, playCard, endTurn, usePotion, needsTarget, canPlay, effCard } from './combat.js';
-import { Painter, drawTitle, drawMap, drawCombat, drawReward, drawShop, drawChoice, drawCardGrid, drawSummary, drawHelp } from './render.js';
+import { Painter, drawTitle, drawLore, drawMap, drawCombat, drawReward, drawShop, drawChoice, drawCardGrid, drawSummary, drawHelp } from './render.js';
 import { makeShader } from './shader.js';
 import { initAudio, sfx } from './audio.js';
 import { W, H } from './art.js';
@@ -39,6 +39,7 @@ function toMap() {
   if (run.floor >= 5) { // act gate cleared
     if (run.act >= 2) return;
     run.act++; run.floor = -1; run.nodeIdx = -1;
+    G.lorePage = 'act'; G.reachable = reachableNodes(); setScreen('lore'); return;
   }
   G.reachable = reachableNodes();
   setScreen('map');
@@ -187,7 +188,8 @@ function afterCombatAction() {
 }
 function handle(id) {
   const run = G.run;
-  if (id === 'start') { sfx.turn(); toMap(); }
+  if (id === 'start') { sfx.turn(); G.lorePage = 'intro'; setScreen('lore'); }
+  else if (id === 'lorego') { sfx.turn(); G.reachable = reachableNodes(); setScreen('map'); }
   else if (id === 'help') { G.lastScreen = G.screen; setScreen('help'); }
   else if (id === 'helpback') setScreen(G.lastScreen === 'help' ? 'title' : G.lastScreen);
   else if (id === 'again') { G.run = newRun(Math.floor(Math.random() * 900000) + 100000); G.combat = null; setScreen('title'); }
@@ -260,6 +262,7 @@ addEventListener('keydown', e => {
   else if (G.screen === 'combat' && /^[1-9]$/.test(e.key)) tryPlay(+e.key - 1);
   else if (e.key === 'd' || e.key === 'D') { if (G.screen !== 'title') handle('deck'); }
   else if (e.key === 'Enter' && G.screen === 'title') handle('start');
+  else if (e.key === 'Enter' && G.screen === 'lore') handle('lorego');
 });
 
 // ---------- screenshot scenes (?shot=...) — real renders of real states ----------
@@ -268,7 +271,8 @@ function shotScene(name) {
   run.relics = ['emberbead', 'lens', 'shell', 'fang', 'heart'];
   run.potions = ['fire', 'swift', 'heal'];
   run.gold = 187; run.hp = 58; run.maxHp = 84;
-  if (name === 'map') {
+  if (name === 'lore') { G.lorePage = 'intro'; setScreen('lore'); }
+  else if (name === 'map') {
     run.act = 1; run.floor = 2; run.nodeIdx = 1; run.kills = 14; run.shatters = 6;
     run.deck.push(inst('molten'), inst('bulwark'), inst('kilnheart'), inst('serpent'));
     G.reachable = reachableNodes(); setScreen('map');
@@ -316,6 +320,7 @@ function frame(now) {
   }
   const p = new Painter(sctx);
   if (G.screen === 'title') drawTitle(p, G, t);
+  else if (G.screen === 'lore') drawLore(p, G, t);
   else if (G.screen === 'map') drawMap(p, G, t);
   else if (G.screen === 'combat') drawCombat(p, G, t);
   else if (G.screen === 'reward') drawReward(p, G, t);

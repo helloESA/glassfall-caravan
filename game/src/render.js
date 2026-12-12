@@ -1,6 +1,6 @@
 // All screens. Scene shapes go to the offscreen canvas (then through the WebGL
 // volume shader); every glyph is recorded and replayed FLAT on the top canvas.
-import { ACTS, cardById, relicById, potionById, upgraded } from './data.js';
+import { ACTS, LORE, cardById, relicById, potionById, upgraded } from './data.js';
 import { drawBackground, drawHero, drawFoe, drawMotif, rr, W, H, RARITY_HUE, TYPE_HUE } from './art.js';
 import { NODE, NODE_NAME } from './state.js';
 import { intentOf, intentDamage, effCard } from './combat.js';
@@ -310,6 +310,20 @@ export function drawTitle(p, G, t) {
   p.txt('Heat the kiln to 5 Temper and your next attack SHATTERS:', 640, 520, 19, '#fff3d0');
   p.txt('bonus damage that splashes every other foe. Draft, shop, rest, ascend.', 640, 546, 19, '#fff3d0');
   p.txt('Mouse or keys 1–9 · E ends turn · seed #' + G.run.seed, 640, 692, 17, '#b8a8e0');
+}
+
+// ---------- lore ----------
+export function drawLore(p, G, t) {
+  const c = p.ctx, run = G.run, intro = G.lorePage === 'intro';
+  drawBackground(c, run.act, t);
+  drawHero(c, 205, 560, 1.25, t);
+  p.panel(330, 64, 820, 492);
+  p.txt(intro ? LORE.intro.title : ACTS[run.act].name, 740, 124, 38, '#fff3d0');
+  let y = intro ? 172 : 230;
+  const paras = intro ? LORE.intro.body : [LORE.acts[run.act]];
+  for (const para of paras) y = p.wrap(para, 740, y, 740, 19, '#f3e9ff', 26, 'center', 500) + 44;
+  p.button('lorego', 565, 580, 350, 60, intro ? '▶  SET OUT ACROSS THE DUNES' : '▶  WALK ON', { size: 22, fill: '#b13a6b', mouse: G.mouse });
+  p.txt('Enter also walks on', 740, 680, 16, '#b8a8e0');
 }
 
 // ---------- map ----------

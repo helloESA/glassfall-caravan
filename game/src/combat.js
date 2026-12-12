@@ -5,8 +5,8 @@ import { hasRelic } from './state.js';
 export function startCombat(run, nodeType) {
   const act = run.act;
   let foes;
-  if (nodeType === 'boss') foes = [spawn(run, 'boss')];
-  else if (nodeType === 'elite') foes = [spawn(run, 'elite' + (act + 1))];
+  if (nodeType === 'boss') foes = [spawn(run, ['boss1','boss2','boss'][act])];
+  else if (nodeType === 'elite') foes = [spawn(run, run.rng.pick(FOES.filter(f => f.elite && f.act === act + 1)).id)];
   else {
     const pool = FOES.filter(f => !f.elite && !f.boss && f.act === act + 1);
     const count = run.floor <= 1 ? run.rng.pick([1, 2, 2]) : run.rng.pick([2, 2, 2, 3]);
@@ -17,13 +17,16 @@ export function startCombat(run, nodeType) {
     vuln: 0, weak: 0, poison: 0, temper: 0, powers: {}, retain: false,
     drawPile: run.rng.shuffle(run.deck), hand: [], discard: [], exhaustPile: [],
     fx: [], floaters: [], over: false, won: false, firstAttack: true, mirrorUsed: false,
-    msg: nodeType === 'boss' ? 'VULKARA stirs. Relight the Sun Kiln — or become glass.'
+    msg: nodeType === 'boss' ? (act === 2 ? 'VULKARA stirs. Relight the Sun Kiln — or become glass.' : foes[0].name + ' bars the road!')
       : nodeType === 'elite' ? 'An elite bars the road!' : 'The caravan is ambushed!',
   };
   if (hasRelic(run, 'emberbead')) c.temper += 2;
+  if (hasRelic(run, 'kilncoal')) c.temper += 1;
   if (hasRelic(run, 'anvil')) c.str += 1;
+  if (hasRelic(run, 'guildanvil')) c.str += 1;
   if (run.bonusStr) { c.str += run.bonusStr; run.bonusStr = 0; }
   if (hasRelic(run, 'kilnkey')) for (const f of foes) if (f.boss) damageFoe(run, c, f, 20, true);
+  if (hasRelic(run, 'kilnshard')) for (const f of foes) if (f.boss) damageFoe(run, c, f, 15, true);
   beginTurn(run, c, true);
   return c;
 }
@@ -43,11 +46,12 @@ export function beginTurn(run, c, first = false) {
   c.turn++; run.turns++;
   c.block = 0; c.firstAttack = true;
   c.maxEnergy = 3 + (c.powers.banner ? 1 : 0);
-  c.energy = c.maxEnergy + (first && hasRelic(run, 'hourglass') ? 1 : 0);
+  c.energy = c.maxEnergy + (first && (hasRelic(run, 'hourglass') || hasRelic(run, 'sunhour')) ? 1 : 0);
   if (c.powers.kilnheart) c.temper = Math.min(9, c.temper + 1);
   if (c.powers.glassskin) c.block += 3;
   if (hasRelic(run, 'shell')) c.block += 4;
-  drawCards(run, c, 5 + (first && hasRelic(run, 'sandals') ? 1 : 0));
+  if (hasRelic(run, 'sunplate')) c.block += 3;
+  drawCards(run, c, 5 + (first && (hasRelic(run, 'sandals') || hasRelic(run, 'glassboot')) ? 1 : 0));
 }
 
 export function drawCards(run, c, n) {
@@ -90,12 +94,13 @@ export function playCard(run, c, inst, target) {
         if (c.firstAttack && c.powers.sharpeye) dmg += 4;
         if (f.vuln > 0) dmg = Math.floor(dmg * 1.5);
         if (c.weak > 0) dmg = Math.floor(dmg * 0.75);
-        if (shatter) dmg = Math.floor(dmg * (hasRelic(run, 'lens') ? 2.0 : 1.5));
+        if (shatter) dmg = Math.floor(dmg * (hasRelic(run, 'lens') ? 2.0 : hasRelic(run, 'prismeye') ? 1.75 : 1.5));
         damageFoe(run, c, f, dmg);
       }
       if (shatter && !fx.aoe) for (const o of living) if (o !== f && !o.dead) damageFoe(run, c, o, Math.ceil(fx.dmg / 2), true);
       if (c.powers.venomous) f.poison += 1;
       if (hasRelic(run, 'fang')) f.poison += 1;
+      if (hasRelic(run, 'venomring')) f.poison += 1;
     }
     c.firstAttack = false;
   }
@@ -166,7 +171,7 @@ export function endTurn(run, c) {
     } else if (kind === 'defend') f.block += amt;
     else if (kind === 'buff') { f.str += amt; c.floaters.push({ foe: f, text: '+' + amt + ' STR', color: '#ff8a4d', t: 0, dx: 0 }); }
     else if (kind === 'debuff') {
-      if (hasRelic(run, 'mirror') && !c.mirrorUsed) { c.mirrorUsed = true; c.msg = 'Pocket Mirror negates the curse!'; }
+      if ((hasRelic(run, 'mirror') || hasRelic(run, 'mirrorcoin')) && !c.mirrorUsed) { c.mirrorUsed = true; c.msg = 'Pocket Mirror negates the curse!'; }
       else { c.weak += amt; c.vuln += amt; c.floaters.push({ hero: true, text: 'Cursed!', color: '#c89aff', t: 0, dx: 0 }); }
     } else if (kind === 'poison') { c.poison += amt; c.floaters.push({ hero: true, text: '+' + amt + ' Poison', color: '#b6ff4d', t: 0, dx: 0 }); }
     f.moveIdx++;
@@ -181,7 +186,7 @@ export function endTurn(run, c) {
 
 export function usePotion(run, c, idx, target) {
   const id = run.potions[idx]; if (!id || c.over) return false;
-  const strong = hasRelic(run, 'vial') ? 1.5 : 1;
+  const strong = (hasRelic(run, 'vial') || hasRelic(run, 'emberflask')) ? 1.5 : 1;
   const living = c.foes.filter(f => !f.dead);
   const t = target && !target.dead ? target : living[0];
   if (id === 'fire' && t) damageFoe(run, c, t, Math.round(20 * strong));
@@ -190,6 +195,12 @@ export function usePotion(run, c, idx, target) {
   else if (id === 'venom' && t) t.poison += Math.round(10 * strong);
   else if (id === 'might') c.str += Math.round(3 * strong);
   else if (id === 'heal') run.hp = Math.min(run.maxHp, run.hp + Math.round(18 * strong));
+  else if (id === 'storm') for (const f of living) damageFoe(run, c, f, Math.round(12 * strong));
+  else if (id === 'glass') { c.block += Math.round(10 * strong); drawCards(run, c, 2); }
+  else if (id === 'ember') c.temper = Math.min(9, c.temper + Math.round(5 * strong));
+  else if (id === 'weak') for (const f of living) f.weak += 3;
+  else if (id === 'vuln' && t) t.vuln += 3;
+  else if (id === 'gold') { run.gold += 60; run.goldEarned += 60; }
   else return false;
   run.potions.splice(idx, 1);
   c.msg = potionById[id].name + ' used!';

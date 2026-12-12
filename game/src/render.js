@@ -134,7 +134,7 @@ function topBar(p, G, t) {
   p.txt('♥ ' + run.hp + ' / ' + run.maxHp, 26, 39, 25, '#ff8fa3', 'left');
   p.bar(178, 18, 150, 20, run.hp / run.maxHp, '#e83a5a');
   p.txt('◎ ' + run.gold, 356, 39, 25, '#ffd24d', 'left');
-  p.txt(ACTS[run.act].name + (run.floor >= 0 ? '  ·  Floor ' + (run.act * 6 + run.floor + 1) + ' / 18' : ''), 640, 38, 21, '#fff3d0');
+  p.txt(ACTS[run.act].name + (run.floor >= 0 ? '  ·  Floor ' + (run.act * 16 + run.floor + 1) + ' / 48' : ''), 640, 38, 21, '#fff3d0');
   p.txt('Deck ' + run.deck.length, 1052, 39, 21, '#9adfff', 'left');
   p.button('deck', 1146, 9, 118, 40, '▦ Deck', { size: 19, fill: '#2a4a7a', mouse: G.mouse });
   // relics + potions row under bar (icons stay inside their 40px slots)
@@ -306,7 +306,7 @@ export function drawTitle(p, G, t) {
   p.button('start', 490, 286, 300, 66, '▶  BEGIN THE RUN', { size: 27, fill: '#b13a6b', mouse: G.mouse });
   p.button('help', 490, 366, 300, 54, 'How to play', { size: 22, fill: '#2a4a7a', mouse: G.mouse });
   p.panel(330, 448, 620, 118);
-  p.txt('54 cards · 18 relics · 6 potions · 16 foes · 3 acts · 18 floors', 640, 488, 22, '#ffd24d');
+  p.txt('120 cards · 36 relics · 36 foes · 9 elites · 3 bosses · 24 events · 48 floors', 640, 488, 22, '#ffd24d');
   p.txt('Heat the kiln to 5 Temper and your next attack SHATTERS:', 640, 520, 19, '#fff3d0');
   p.txt('bonus damage that splashes every other foe. Draft, shop, rest, ascend.', 640, 546, 19, '#fff3d0');
   p.txt('Mouse or keys 1–9 · E ends turn · seed #' + G.run.seed, 640, 692, 17, '#b8a8e0');
@@ -334,10 +334,10 @@ export function drawMap(p, G, t) {
   p.txt(ACTS[run.act].name, 640, 108, 34, '#fff3d0');
   p.txt(run.floor < 0 ? 'Choose your first road.' : 'Choose the next road.', 640, 138, 20, '#e6dcff');
   const floors = run.maps[run.act];
-  const pos = (f, n) => [340 + n.col * 200, 618 - f * 82];
+  const pos = (f, n) => [430 + n.col * 150, 662 - f * 33];
   // paths
   floors.forEach((nodes, f) => {
-    if (f >= 5) return;
+    if (f >= 15) return;
     for (const n of nodes) for (const ni of n.next) {
       const [x1, y1] = pos(f, n), [x2, y2] = pos(f + 1, floors[f + 1][ni]);
       const live = f === run.floor && run.nodeIdx >= 0 && floors[f][run.nodeIdx] === n || (run.floor < 0 && f === 0);
@@ -352,7 +352,7 @@ export function drawMap(p, G, t) {
     const isReach = reachable.some(r => r.floor === f && r.idx === i);
     const isHere = f === run.floor && i === run.nodeIdx;
     const done = f < run.floor || (f === run.floor && !isHere);
-    const R = n.type === 'boss' ? 44 : n.type === 'elite' ? 36 : 31;
+    const R = n.type === 'boss' ? 27 : n.type === 'elite' ? 21 : 17;
     c.save();
     if (isReach) { c.shadowColor = '#ffe14d'; c.shadowBlur = 20 + Math.sin(t * 5) * 8; }
     const g = c.createRadialGradient(x - R * 0.35, y - R * 0.4, 4, x, y, R * 1.1);
@@ -363,7 +363,8 @@ export function drawMap(p, G, t) {
     c.lineWidth = isHere || isReach ? 5 : 3; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.stroke();
     c.restore();
     p.txt(NODE[n.type], x, y + R * 0.38, R * 0.95, done ? '#a89cc8' : '#fff8ea');
-    if (isReach || n.type === 'boss') p.txt(NODE_NAME[n.type], x, y + R + 24, 16, '#fff3d0');
+    if (n.type === 'boss') p.txt('ACT BOSS', x, y - R - 12, 15, '#ffd24d');
+    else if (isReach) p.txt(NODE_NAME[n.type], x, y + R + 18, 15, '#fff3d0');
     if (isReach) p.buttons.push({ id: 'node:' + f + ':' + i, x: x - R, y: y - R, w: R * 2, h: R * 2 });
   }));
   // legend
@@ -451,7 +452,7 @@ export function drawSummary(p, G, t) {
             : 'Somewhere in the dunes, a new statue catches the light. Run again, glassblower.', 640, 172, 21, '#fff3d0');
   p.panel(390, 210, 500, 330);
   const rows = [
-    ['Floors climbed', (run.act * 6 + run.floor + 1) + ' / 18'],
+    ['Floors climbed', (run.act * 16 + run.floor + 1) + ' / 48'],
     ['Foes shattered', run.kills], ['Elites felled', run.elites],
     ['Cards in deck', run.deck.length], ['Relics carried', run.relics.length],
     ['Shatters unleashed', run.shatters], ['Gold earned', '◎ ' + run.goldEarned],

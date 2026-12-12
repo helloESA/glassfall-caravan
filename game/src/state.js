@@ -1,4 +1,4 @@
-// Run state, seeded RNG and the branching 3-act map (18 floors).
+// Run state, seeded RNG and the branching 3-act map (48 floors, ~150 rooms).
 import { cardById, DRAFT_POOL, RELICS, POTIONS } from './data.js';
 
 export function makeRng(seed) {
@@ -17,17 +17,17 @@ export function makeRng(seed) {
 export const NODE = { fight:'⚔', elite:'♛', shop:'◎', rest:'☾', event:'?', treasure:'◆', boss:'☀' };
 export const NODE_NAME = { fight:'Battle', elite:'Elite', shop:'Merchant', rest:'Rest Site', event:'Mystery', treasure:'Treasure', boss:'THE SUN KILN' };
 
-// One act = 6 floors. Floor 6 is the gate: elite in acts I–II, the boss in act III.
+// One act = 16 floors. Floor 16 is the act boss; Vulkara waits at the end of act III.
 export function genActMap(rng, act) {
   const floors = [];
-  for (let f = 0; f < 6; f++) {
-    if (f === 5) { floors.push([{ type: act === 2 ? 'boss' : 'elite', col: 1.5, next: [] }]); continue; }
+  for (let f = 0; f < 16; f++) {
+    if (f === 15) { floors.push([{ type: 'boss', col: 1.5, next: [] }]); continue; }
     const cols = f === 0 ? [0.5, 1.5, 2.5] : [0, 1, 2, 3].filter(() => rng.chance(0.82));
     if (cols.length < 2) cols.push(1, 2);
     const nodes = cols.map(col => ({ type: nodeType(rng, f), col, next: [] }));
     floors.push(nodes);
   }
-  for (let f = 0; f < 5; f++) {
+  for (let f = 0; f < 15; f++) {
     for (const n of floors[f]) {
       const targets = floors[f + 1].filter(m => Math.abs(m.col - n.col) <= 1.6);
       const chosen = targets.length ? targets : floors[f + 1];
@@ -47,7 +47,7 @@ export function genActMap(rng, act) {
 function nodeType(rng, floor) {
   if (floor === 0) return 'fight';
   const r = rng.next();
-  if (floor === 4 && r < 0.45) return 'rest';
+  if (floor === 14 && r < 0.45) return 'rest';
   if (r < 0.42) return 'fight';
   if (r < 0.55) return 'event';
   if (r < 0.66) return 'elite';
@@ -77,7 +77,7 @@ export function newRun(seed) {
 export const hasRelic = (run, id) => run.relics.includes(id);
 
 export function draftChoices(run, n = 3) {
-  if (hasRelic(run, 'crown')) n += 1;
+  if (hasRelic(run, 'crown') || hasRelic(run, 'suncrownr')) n += 1;
   const out = [], seen = new Set();
   let guard = 0;
   while (out.length < n && guard++ < 200) {
@@ -98,12 +98,13 @@ export function gainRelic(run, id) {
   if (run.relics.includes(id)) { run.gold += 40; return; }
   run.relics.push(id);
   if (id === 'heart') { run.maxHp += 12; run.hp = Math.min(run.maxHp, run.hp + 12); }
+  if (id === 'ashheart') { run.maxHp += 8; run.hp = Math.min(run.maxHp, run.hp + 8); }
 }
 export function gainPotion(run) {
   if (run.potions.length >= 3) return null;
   const p = run.rng.pick(POTIONS).id; run.potions.push(p); return p;
 }
 export function gainGold(run, n) {
-  const total = Math.round(n * (hasRelic(run, 'coinpurse') ? 1.25 : 1));
+  const total = Math.round(n * (hasRelic(run, 'coinpurse') ? 1.25 : hasRelic(run, 'guildseal') ? 1.15 : 1));
   run.gold += total; run.goldEarned += total; return total;
 }

@@ -7,8 +7,8 @@
 Bounty: [Make the best roguelike deckbuilder game](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261212-1600) on [make.fun](https://make.fun)
 
 A roguelike deckbuilder: Sable the glassblower leads her caravan across the
-Shattered Dunes to relight the Sun Kiln. 54 cards, 18 relics, 6 potions,
-16 foes, 3 acts, 18 branching floors — and the Temper gauge: stoke the kiln
+Shattered Dunes to relight the Sun Kiln. 120 cards (240 upgraded forms), 36 relics, 12 potions,
+36 foes (9 elites, 3 act bosses), 24 events, 3 acts, 48 branching floors — and the Temper gauge: stoke the kiln
 to 5 and your next attack SHATTERS for bonus damage that splashes every foe.
 
 - Static files under `game/`, no build step, plays offline in desktop Chrome.

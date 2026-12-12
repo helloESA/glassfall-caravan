@@ -36,7 +36,7 @@ addEventListener('resize', fit); fit();
 function setScreen(s) { G.screen = s; G.run.screen = s; G.selected = null; }
 function toMap() {
   const run = G.run;
-  if (run.floor >= 5) { // act gate cleared
+  if (run.floor >= 15) { // act boss felled
     if (run.act >= 2) return;
     run.act++; run.floor = -1; run.nodeIdx = -1;
     G.lorePage = 'act'; G.reachable = reachableNodes(); setScreen('lore'); return;
@@ -69,13 +69,14 @@ function combatWon() {
   const run = G.run, type = G.combatNode;
   sfx.win();
   if (hasRelic(run, 'waterskin')) run.hp = Math.min(run.maxHp, run.hp + 6);
-  if (type === 'boss') { G.won = true; setScreen('summary'); return; }
+  if (hasRelic(run, 'dunefangr')) run.hp = Math.min(run.maxHp, run.hp + 4);
+  if (type === 'boss' && run.act >= 2) { G.won = true; setScreen('summary'); return; }
   const gold = gainGold(run, type === 'elite' ? run.rng.range(38, 58) : run.rng.range(14, 30));
   const lines = ['+◎ ' + gold + ' gold'];
   const pot = run.rng.chance(type === 'elite' ? 0.8 : 0.35) ? gainPotion(run) : null;
   if (pot) lines.push('+⚗ ' + potionById[pot].name);
-  if (type === 'elite') {
-    const choices = relicChoices(run, hasRelic(run, 'banner') ? 4 : 3);
+  if (type === 'elite' || type === 'boss') {
+    const choices = relicChoices(run, (hasRelic(run, 'banner') || hasRelic(run, 'kilnhorn')) ? 4 : 3);
     G.reward = { title: '♛ ELITE FELLED', sub: 'Choose a relic, then draft a card.', cards: [], lines, relicFirst: choices };
     setScreen('relicpick');
     return;
@@ -98,7 +99,7 @@ function openShop() {
 }
 function openRest() {
   const run = G.run;
-  const healAmt = Math.round(run.maxHp * 0.3 * (hasRelic(run, 'boots') ? 1.5 : 1));
+  const healAmt = Math.round(run.maxHp * 0.3 * (hasRelic(run, 'boots') ? 1.5 : hasRelic(run, 'ashcloak') ? 1.25 : 1));
   G.choice = { art: 'veil', title: '☾ Rest Site', body: 'The caravan circles the wagons. Sable banks the kiln and breathes.',
     options: [
       { label: 'Rest — heal ' + healAmt + ' HP', act: () => { run.hp = Math.min(run.maxHp, run.hp + healAmt); sfx.heal(); toMap(); } },
@@ -115,7 +116,7 @@ function openEvent() {
   const run = G.run;
   const ev = run.rng.pick(EVENTS);
   const opts = ev.options.map(([label, code]) => ({ label, act: () => resolveEvent(code) }));
-  if (hasRelic(run, 'map')) opts.splice(2, 0, { label: '✧ Star Map: gain 50 gold', act: () => { gainGold(run, 50); sfx.gold(); toMap(); } });
+  if (hasRelic(run, 'map') || hasRelic(run, 'dunemap')) opts.splice(2, 0, { label: '✧ Star Map: gain 50 gold', act: () => { gainGold(run, 50); sfx.gold(); toMap(); } });
   G.choice = { art: ev.art, title: '? ' + ev.title, body: ev.body, options: opts };
   setScreen('choice');
 }
